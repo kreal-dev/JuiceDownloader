@@ -37,14 +37,14 @@
                         <TextBlock Text="{loc:Str app.tagline}" FontSize="14" FontWeight="Medium" Margin="0,8,0,0" />
                         <TextBlock Text="{loc:Str about.description}" Style="{StaticResource Muted}" TextWrapping="Wrap" LineHeight="21" Margin="0,8,0,0" />
                         <WrapPanel Margin="-6,10,0,0">
-                            <Button Style="{StaticResource PrimaryButton}" Command="{Binding OpenUrlCommand}" CommandParameter="https://github.com/Kreal-exe/JuiceDownloader" Margin="6">
+                            <Button Style="{StaticResource PrimaryButton}" Command="{Binding OpenUrlCommand}" CommandParameter="https://github.com/kreal-dev/JuiceDownloader" Margin="6">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="&#xE774;" Style="{StaticResource Glyph}" FontSize="14" Foreground="{DynamicResource Brush.TextOnAccent}" />
                                     <TextBlock Text="{loc:Str about.github}" Margin="10,0,0,0" VerticalAlignment="Center" />
                                 </StackPanel>
                             </Button>
                             <Button Style="{StaticResource GhostButton}" Content="{loc:Str about.issues}" Command="{Binding OpenUrlCommand}"
-                                    CommandParameter="https://github.com/Kreal-exe/JuiceDownloader/issues" Margin="6" Padding="18,12" />
+                                    CommandParameter="https://github.com/kreal-dev/JuiceDownloader/issues" Margin="6" Padding="18,12" />
                         </WrapPanel>
                     </StackPanel>
                 </Grid>

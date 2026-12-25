@@ -11,11 +11,11 @@
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <AssemblyName>JuiceDownloader</AssemblyName>
     <RootNamespace>JuiceDownloader</RootNamespace>
-    <Version>1.0.0</Version>
-    <Authors>Kreal-exe</Authors>
+    <Version>1.0.1</Version>
+    <Authors>kreal-dev</Authors>
     <Product>JuiceDownloader</Product>
     <Description>A desktop client for the Juice WRLD API: browse the catalog and download it, with lyrics if you want them.</Description>
-    <Copyright>Copyright © 2026 Kreal-exe</Copyright>
+    <Copyright>Copyright © 2026 kreal-dev</Copyright>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);SYSLIB1054;CA1416</NoWarn>

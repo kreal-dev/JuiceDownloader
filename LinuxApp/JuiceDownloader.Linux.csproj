@@ -12,10 +12,10 @@
     <LangVersion>latest</LangVersion>
     <AssemblyName>JuiceDownloader</AssemblyName>
     <RootNamespace>JuiceDownloader</RootNamespace>
-    <Authors>Kreal-exe</Authors>
+    <Authors>kreal-dev</Authors>
     <Product>JuiceDownloader</Product>
     <Description>A desktop client for the Juice WRLD API: pick albums, sessions and unreleased tracks, and download them with lyrics.</Description>
-    <Copyright>Copyright © 2026 Kreal-exe</Copyright>
+    <Copyright>Copyright © 2026 kreal-dev</Copyright>
     <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <BuiltInComInteropSupport>false</BuiltInComInteropSupport>

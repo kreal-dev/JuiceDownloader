@@ -3608,11 +3608,11 @@ static CCCard *AboutCard(NSString *titleKey, NSArray<CCSettingRow *> *rows) {
     CCButton *github = [CCButton buttonWithStyle:CCButtonPrimary title:nil symbol:@"chevron.left.forwardslash.chevron.right"];
     github.locKey = @"about.github";
     github.symbolSize = 14;
-    github.onClick = ^{ [NSWorkspace.sharedWorkspace openURL:[NSURL URLWithString:@"https://github.com/Kreal-exe/JuiceDownloader"]]; };
+    github.onClick = ^{ [NSWorkspace.sharedWorkspace openURL:[NSURL URLWithString:@"https://github.com/kreal-dev/JuiceDownloader"]]; };
     CCButton *issues = [CCButton buttonWithStyle:CCButtonGhost title:nil symbol:nil];
     issues.locKey = @"about.issues";
     issues.padding = NSEdgeInsetsMake(12, 18, 12, 18);
-    issues.onClick = ^{ [NSWorkspace.sharedWorkspace openURL:[NSURL URLWithString:@"https://github.com/Kreal-exe/JuiceDownloader/issues"]]; };
+    issues.onClick = ^{ [NSWorkspace.sharedWorkspace openURL:[NSURL URLWithString:@"https://github.com/kreal-dev/JuiceDownloader/issues"]]; };
     NSStackView *buttons = CCHStack(@[ github, issues, CCSpacer() ], 12);
 
     NSStackView *heroText = CCVStack(@[ nameRow, tagline, description, buttons ], 8);
