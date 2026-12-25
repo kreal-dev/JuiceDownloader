@@ -84,7 +84,7 @@ Off by default, one switch on the Lyrics page. It finds the words **through the 
 
 ## Download
 
-Packages are on the [Releases](https://github.com/Kreal-exe/JuiceDownloader/releases) page: one `.exe` for Windows, one `.dmg` for macOS, one `.AppImage` for Linux. None needs .NET. They are not signed yet; the release notes say how to get past the warnings.
+Packages are on the [Releases](https://github.com/kreal-dev/JuiceDownloader/releases) page: one `.exe` for Windows, one `.dmg` for macOS, one `.AppImage` for Linux. None needs .NET. They are not signed yet; the release notes say how to get past the warnings.
 
 ## Build from source
 
