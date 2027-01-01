@@ -1667,6 +1667,21 @@ static void TestDiskState(void) {
     CHECK(state.files == 3, @"each file on disk counted once");
     CHECK(state.bytes == 25 * mb + 300000, @"bytes of what is there");
     CHECK([[state localPathOf:@"Compilation/Two.mp3"] hasSuffix:@"/Unreleased/Two.m4a"], @"the place of it");
+
+    // "Don_t" in the catalog is "Don't" in the folder.
+    CCCatalog *marks = [CCCatalog build:@[ F(@"Session Edits/Don_t Care [Session Edit].mp3", 8 * mb) ]];
+    [bytes(8 * mb) writeToFile:[flat stringByAppendingPathComponent:@"Don't Care [Session Edit].mp3"] atomically:NO];
+    CHECK([[CCDiskState scan:marks under:dir] has:@"Session Edits/Don_t Care [Session Edit].mp3"], @"an apostrophe written as _");
+
+    // New is a song the folder has in no version; a remix page's remaster never is.
+    [bytes(100) writeToFile:[flat stringByAppendingPathComponent:@"Juice WRLD - Owned (Best) Master.mp3"] atomically:NO];
+    NSArray *songs = @[ RuleSong(@"Owned (v2)", @"Complete", @"", @"unreleased", nil), RuleSong(@"Fresh Plz (v1)", @"Complete", @"", @"unreleased", nil) ];
+    CCCatalog *offered = [CCCatalog build:@[ F([songs[0] path], 7200000), F([songs[1] path], 7200000), F(@"Remixes & Edits/Alternates/Unknown (Best) Master.wav", 7200000) ]];
+    CCRuleOptions *options = [CCRuleOptions new];
+    options.sections = CCCatalog.unreleasedSectionIds;
+    NSArray *kept = [CCSongRules apply:offered songs:songs options:options].kept;
+    CHECK(kept.count == 3, @"the rules keep all three");
+    EQUAL([[CCSongRules newSongs:kept onDisk:[CCDiskState scan:offered under:dir]] valueForKey:@"title"], @[ @"Fresh Plz" ]);
     [NSFileManager.defaultManager removeItemAtPath:dir error:nil];
 }
 

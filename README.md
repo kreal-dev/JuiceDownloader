@@ -48,6 +48,8 @@ The sidebar follows the API's own catalog, about 27,000 files and 380 GB:
 
 The catalog holds 1,511 unreleased files of about 1,000 songs, plus raw stems and sessions. **By Rules** turns that into what you actually want: by default every unreleased song in its most finished version, and every session edit, with exact copies left out. That is about 1,475 MP3s, 13.8 GB, in one folder. Switches decide on demos of songs that came out and on unfinished songs, and each song can be set to another version.
 
+On macOS, once the folder has songs in it, the page puts the new ones first: **Download new songs** takes only songs you have in no version, and other versions of what you have are a button of their own.
+
 ## Lyrics add-on
 
 Off by default, one switch on the Lyrics page. It finds the words **through the same API** and puts them on your files:

@@ -11,7 +11,7 @@
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <AssemblyName>JuiceDownloader</AssemblyName>
     <RootNamespace>JuiceDownloader</RootNamespace>
-    <Version>1.0.1</Version>
+    <Version>1.0.3</Version>
     <Authors>kreal-dev</Authors>
     <Product>JuiceDownloader</Product>
     <Description>A desktop client for the Juice WRLD API: browse the catalog and download it, with lyrics if you want them.</Description>

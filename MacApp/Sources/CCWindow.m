@@ -171,6 +171,16 @@ static CCModel *M(void) { return CCModel.shared; }
     return YES;
 }
 
+// A scroll or a window losing the key can swallow the exit: the pointer's own place decides.
+- (void)cc_syncHover:(NSView *)hit {
+    BOOL inside = hit && [hit isDescendantOf:self];
+    if (inside != _hovered) {
+        _hovered = inside;
+        [self applyTheme];
+    }
+    [super cc_syncHover:hit];
+}
+
 @end
 
 // ───────────── window ─────────────

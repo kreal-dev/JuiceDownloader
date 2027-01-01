@@ -163,6 +163,38 @@ static BOOL IsUnofficial(CCSong *song) {
     return song.leakType && [song.leakType rangeOfString:@"Unofficial" options:NSCaseInsensitiveSearch].location != NSNotFound;
 }
 
++ (NSArray<NSString *> *)songKeysOfFile:(NSString *)name {
+    static NSRegularExpression *artist, *master;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        artist = [NSRegularExpression regularExpressionWithPattern:@"^\\s*juice\\s*wrld\\s*-\\s*" options:NSRegularExpressionCaseInsensitive error:nil];
+        master = [NSRegularExpression regularExpressionWithPattern:@"[)\\]}]\\s*(master|og|\\d+)\\s*(?=\\.\\w{2,4}$)" options:NSRegularExpressionCaseInsensitive error:nil];
+    });
+    NSString *text = Replace(master, Replace(artist, name, @""), @")");
+    NSMutableOrderedSet *keys = [NSMutableOrderedSet orderedSetWithObjects:[self songKey:text], BareTitle(text), nil];
+    [keys removeObject:@""];
+    return keys.array;
+}
+
++ (NSArray<CCSongGroup *> *)newSongs:(NSArray<CCSongGroup *> *)groups onDisk:(CCDiskState *)disk {
+    NSMutableArray *fresh = [NSMutableArray array];
+    for (CCSongGroup *g in groups) {
+        BOOL described = NO, there = g.isClip;
+        for (CCSongVersion *v in g.versions) {
+            if (v.song || ![v.file.path hasPrefix:@"Remixes & Edits/"]) described = YES;
+            if ([disk has:v.file.path] || [disk hasSongNamed:v.song.name ?: v.file.name]) there = YES;
+            // Nothing but its name to go by: "On And On (Break)" is the folder's "On And On".
+            if (!v.song && [disk hasSongNamed:BareTitle(v.file.name)]) there = YES;
+            // And "Dome (Juck)" is its "Juck".
+            if (!v.song)
+                for (NSString *part in [v.file.name componentsSeparatedByCharactersInSet:[NSCharacterSet characterSetWithCharactersInString:@"()[]{}"]])
+                    if ([disk hasSongNamed:part]) there = YES;
+        }
+        if (described && !there) [fresh addObject:g];
+    }
+    return fresh;
+}
+
 + (CCRuleResult *)apply:(CCCatalog *)catalog songs:(NSArray<CCSong *> *)songs options:(CCRuleOptions *)options {
     NSMutableDictionary<NSString *, CCSong *> *byPath = [NSMutableDictionary dictionary];
     NSMutableSet *released = [NSMutableSet set];

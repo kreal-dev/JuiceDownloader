@@ -6,6 +6,8 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+@class CCDiskState;
+
 /// What "Download by rules" keeps.
 @interface CCRuleOptions : NSObject
 /// Section ids to take songs from. The Compilation's trees are the finished songs; the rest of the catalog is raw material.
@@ -61,6 +63,11 @@ NS_ASSUME_NONNULL_BEGIN
 + (nullable NSString *)listOf:(NSArray<CCDownloadFile *> *)files;
 /// The name a song goes by across its takes: no credits, no version, no session marks, but "(Remix)" and "(Pt. 2)" stay.
 + (NSString *)songKey:(NSString *)name;
+/// The songs a file in the folder may be, by its name: as songKey has it, and with every bracket, "Master" and artist gone.
++ (NSArray<NSString *> *)songKeysOfFile:(NSString *)name;
+/// Songs the folder has in no version at all. A remix page's file the API does not describe is never one: nearly all are
+/// remasters and mixes of songs listed elsewhere under another name.
++ (NSArray<CCSongGroup *> *)newSongs:(NSArray<CCSongGroup *> *)groups onDisk:(nullable CCDiskState *)disk;
 @end
 
 /// Files of different names that hold the very same audio, told apart by a sample from the middle of each without their tags.

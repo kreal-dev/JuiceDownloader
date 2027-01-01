@@ -45,6 +45,8 @@ typedef NS_ENUM(NSInteger, CCLyricsGapKind) { CCLyricsGapNoWords, CCLyricsGapOth
 @property (nonatomic, readonly) NSInteger files;
 @property (nonatomic, readonly) long long bytes;
 - (BOOL)has:(NSString *)apiPath;
+/// Whether any version of a song is in the folder, by its name there.
+- (BOOL)hasSongNamed:(NSString *)name;
 - (nullable NSString *)localPathOf:(NSString *)apiPath;
 /// How many of a section's files are there.
 - (NSInteger)filesInSection:(NSString *)identifier;

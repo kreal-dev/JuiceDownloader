@@ -20,5 +20,10 @@
   "menu.window": "Window",
   "menu.minimize": "Minimize",
   "menu.zoom": "Zoom",
-  "menu.close": "Close"
+  "menu.close": "Close",
+  "rules.downloadNew": "Download new songs: {0}",
+  "rules.downloadRest": "Other versions: {0}",
+  "rules.noNew": "No new songs",
+  "rules.newTitle": "New songs: {0}",
+  "rules.restTitle": "Everything else by these rules"
 }

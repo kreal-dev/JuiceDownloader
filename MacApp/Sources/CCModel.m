@@ -57,7 +57,12 @@ static void Main(dispatch_block_t block) { dispatch_async(dispatch_get_main_queu
     if ((self = [super init])) {
         _settings = [CCSettings load];
         [NSNotificationCenter.defaultCenter addObserverForName:NSApplicationDidBecomeActiveNotification object:nil queue:NSOperationQueue.mainQueue
-                                                    usingBlock:^(NSNotification *note) { [CCModel.shared rescanDisk]; }];
+                                                    usingBlock:^(NSNotification *note) {
+            CCModel *m = CCModel.shared;
+            [m rescanDisk];
+            // Left open for days, the app would never hear of a new song.
+            if (m.settings.refreshOnLaunch && m.catalog && m.library.catalogIsStale) [m refreshCatalog];
+        }];
         _rows = [NSMutableDictionary dictionary];
         _folderCurrent = @"";
         _gapRows = @[];

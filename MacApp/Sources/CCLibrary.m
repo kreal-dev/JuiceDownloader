@@ -1,4 +1,5 @@
 #import "CCLibrary.h"
+#import "CCSongRules.h"
 #include <stdatomic.h>
 #include <sys/stat.h>
 
@@ -25,10 +26,13 @@ static const NSTimeInterval kCatalogAge = 6 * 3600;
 @implementation CCDiskState {
     NSDictionary<NSString *, NSString *> *_paths;
     NSDictionary<NSString *, NSNumber *> *_sections;
+    NSSet<NSString *> *_songs;
 }
 
+/// The catalog writes an apostrophe as "_" in places ("Don_t Care"), so neither counts.
 static NSString *DiskKey(NSString *name) {
-    return name.stringByDeletingPathExtension.precomposedStringWithCanonicalMapping.lowercaseString;
+    NSString *key = name.stringByDeletingPathExtension.precomposedStringWithCanonicalMapping.lowercaseString;
+    return [[key componentsSeparatedByCharactersInSet:[NSCharacterSet characterSetWithCharactersInString:@"_'’"]] componentsJoinedByString:@""];
 }
 
 static BOOL DiskIsAudio(NSString *extension) {
@@ -44,6 +48,7 @@ static BOOL DiskSizeIsNear(long long local, long long size) {
 + (instancetype)scan:(CCCatalog *)catalog under:(NSString *)destination {
     CCDiskState *state = [CCDiskState new];
     NSMutableDictionary<NSString *, NSMutableArray<NSArray *> *> *local = [NSMutableDictionary dictionary];
+    NSMutableSet<NSString *> *songs = [NSMutableSet set];
     NSArray *keys = @[ NSURLIsRegularFileKey, NSURLFileSizeKey ];
     NSDirectoryEnumerator *walk = [NSFileManager.defaultManager enumeratorAtURL:[NSURL fileURLWithPath:destination] includingPropertiesForKeys:keys
                                                                         options:NSDirectoryEnumerationSkipsHiddenFiles errorHandler:^BOOL(NSURL *url, NSError *error) { return YES; }];
@@ -55,6 +60,7 @@ static BOOL DiskSizeIsNear(long long local, long long size) {
             NSString *extension = url.pathExtension.lowercaseString;
             if ([extension isEqualToString:@"part"] || [extension isEqualToString:@"lrc"]) continue;
             [url getResourceValue:&size forKey:NSURLFileSizeKey error:nil];
+            if (DiskIsAudio(extension)) [songs addObjectsFromArray:[CCSongRules songKeysOfFile:url.lastPathComponent]];
             NSString *key = DiskKey(url.lastPathComponent);
             if (!local[key]) local[key] = [NSMutableArray array];
             [local[key] addObject:@[ url.path, extension, size ?: @0 ]];
@@ -88,12 +94,17 @@ static BOOL DiskSizeIsNear(long long local, long long size) {
     for (NSNumber *size in used.allValues) bytes += size.longLongValue;
     state->_paths = paths;
     state->_sections = sections;
+    state->_songs = songs;
     state->_files = (NSInteger)used.count;
     state->_bytes = bytes;
     return state;
 }
 
 - (BOOL)has:(NSString *)apiPath { return _paths[apiPath] != nil; }
+- (BOOL)hasSongNamed:(NSString *)name {
+    NSString *key = [CCSongRules songKey:name];
+    return key.length > 0 && [_songs containsObject:key];
+}
 - (NSString *)localPathOf:(NSString *)apiPath { return _paths[apiPath]; }
 - (NSInteger)filesInSection:(NSString *)identifier { return _sections[identifier].integerValue; }
 

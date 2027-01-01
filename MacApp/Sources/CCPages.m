@@ -1771,12 +1771,13 @@ NSMenu *CCRowMenu(CCCatalogNode *node, BOOL searching) {
 
 // ═════════════════════════════ by rules ═════════════════════════════
 
-typedef NS_ENUM(NSInteger, CCRuleRowKind) { CCRuleRowConfig, CCRuleRowGroup, CCRuleRowVersion };
+typedef NS_ENUM(NSInteger, CCRuleRowKind) { CCRuleRowConfig, CCRuleRowTitle, CCRuleRowGroup, CCRuleRowVersion };
 
 @interface CCRuleRow : NSObject
 @property (nonatomic) CCRuleRowKind kind;
 @property (nonatomic, strong) CCSongGroup *group;
 @property (nonatomic, strong) CCSongVersion *version;
+@property (nonatomic, copy) NSString *title;
 @end
 @implementation CCRuleRow
 @end
@@ -1913,6 +1914,12 @@ typedef NS_ENUM(NSInteger, CCRuleRowKind) { CCRuleRowConfig, CCRuleRowGroup, CCR
     NSArray<CCRuleRow *> *_rows;
     NSMutableSet *_open;
     CCRuleResult *_shown;
+    CCDiskState *_shownDisk;
+    /// Songs the folder has in no version, once it has any song at all.
+    NSArray<CCSongGroup *> *_new;
+    NSArray<CCSongGroup *> *_others;
+    CCButton *_rest;
+    CCHoverList *_restList;
     CCCatalog *_computedFor;
     CGFloat _measuredWidth, _configHeight;
 }
@@ -1951,7 +1958,13 @@ typedef NS_ENUM(NSInteger, CCRuleRowKind) { CCRuleRowConfig, CCRuleRowGroup, CCR
     _download.fontSize = 14;
     _download.onClick = ^{ [weak downloadAll]; };
     _downloadList = [[CCHoverList alloc] initWithAnchor:_download];
-    NSStackView *header = CCHStack(@[ titles, CCSpacer(), _download ], 12);
+    _rest = [CCButton buttonWithStyle:CCButtonGhost title:@"" symbol:nil];
+    _rest.padding = NSEdgeInsetsMake(10, 14, 10, 14);
+    _rest.fontSize = 13;
+    _rest.hidden = YES;
+    _rest.onClick = ^{ [weak downloadRest]; };
+    _restList = [[CCHoverList alloc] initWithAnchor:_rest];
+    NSStackView *header = CCHStack(@[ titles, CCSpacer(), _rest, _download ], 12);
     _header = header;
     [self addSubview:header];
 
@@ -2073,7 +2086,20 @@ typedef NS_ENUM(NSInteger, CCRuleRowKind) { CCRuleRowConfig, CCRuleRowGroup, CCR
     CCRuleRow *config = [CCRuleRow new];
     config.kind = CCRuleRowConfig;
     NSMutableArray *rows = [NSMutableArray arrayWithObject:config];
-    for (CCSongGroup *group in M().rulesResult.kept) {
+    NSArray<CCSongGroup *> *kept = M().rulesResult.kept ?: @[];
+    NSUInteger fresh = _new.count;
+    if (fresh > 0) {
+        NSSet *first = [NSSet setWithArray:_new];
+        kept = [_new arrayByAddingObjectsFromArray:[kept filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(CCSongGroup *g, NSDictionary *b) { return ![first containsObject:g]; }]]];
+    }
+    for (NSUInteger i = 0; i < kept.count; i++) {
+        CCSongGroup *group = kept[i];
+        if (fresh > 0 && (i == 0 || i == fresh)) {
+            CCRuleRow *title = [CCRuleRow new];
+            title.kind = CCRuleRowTitle;
+            title.title = i == 0 ? LF(@"rules.newTitle", CCFormatCount((long long)fresh)) : L(@"rules.restTitle");
+            [rows addObject:title];
+        }
         CCRuleRow *row = [CCRuleRow new];
         row.kind = CCRuleRowGroup;
         row.group = group;
@@ -2102,8 +2128,26 @@ typedef NS_ENUM(NSInteger, CCRuleRowKind) { CCRuleRowConfig, CCRuleRowGroup, CCR
 
 - (void)downloadAll {
     [_downloadList close];
-    CCRuleResult *result = M().rulesResult;
-    if (result.kept.count > 0) [M() downloadRuleGroups:result.kept];
+    NSArray *groups = _new ?: M().rulesResult.kept;
+    if (groups.count > 0) [M() downloadRuleGroups:groups];
+}
+
+- (void)downloadRest {
+    [_restList close];
+    if (_others.count > 0) [M() downloadRuleGroups:_others];
+}
+
+/// With songs in the folder, what is new comes apart from other versions of what is there. An empty folder gets it all.
+- (void)sortNew {
+    CCModel *m = M();
+    _new = _others = nil;
+    if (!m.rulesResult || m.disk.files == 0) return;
+    _new = [CCSongRules newSongs:m.rulesResult.kept onDisk:m.disk];
+    NSSet *fresh = [NSSet setWithArray:_new];
+    NSMutableArray *others = [NSMutableArray array];
+    for (CCSongGroup *g in m.rulesResult.kept)
+        if (![fresh containsObject:g] && ![m.disk has:g.picked.file.path]) [others addObject:g];
+    _others = others;
 }
 
 - (void)applyTheme { gCellThemeStamp++; }
@@ -2126,9 +2170,14 @@ typedef NS_ENUM(NSInteger, CCRuleRowKind) { CCRuleRowConfig, CCRuleRowGroup, CCR
     _folderRow.descLabel.stringValue = LF(@"rules.oneFolder.desc", L(@"rules.folderName"));
 
     CCRuleResult *r = m.rulesResult;
-    if (r != _shown) {
+    if (r != _shown || m.disk != _shownDisk) {
+        BOOL same = r == _shown;
+        NSArray *before = _new;
         _shown = r;
-        [self rebuildRows];
+        _shownDisk = m.disk;
+        [self sortNew];
+        if (!same) [self rebuildRows];
+        else if (before != _new && ![before isEqualToArray:_new]) [self rebuildRowsKeepingScroll];
     }
     NSMutableArray<CCDownloadFile *> *missingFiles = [NSMutableArray array];
     long long missingBytes = 0;
@@ -2152,10 +2201,29 @@ typedef NS_ENUM(NSInteger, CCRuleRowKind) { CCRuleRowConfig, CCRuleRowGroup, CCR
         if (r.skippedCopies > 0) skipped = [NSString stringWithFormat:@"%@ · %@", skipped, LF(@"rules.copies", CCFormatCount(r.skippedCopies))];
         _skipped.stringValue = skipped;
     }
+    _rest.hidden = _others.count == 0;
+    if (_new) {
+        NSArray<CCDownloadFile *> *news = [CCSongRules files:_new options:m.ruleOptions], *others = [CCSongRules files:_others options:m.ruleOptions];
+        long long newBytes = 0, otherBytes = 0;
+        for (CCDownloadFile *f in news) newBytes += f.size;
+        for (CCDownloadFile *f in others) otherBytes += f.size;
+        _download.title = news.count > 0 ? LF(@"rules.downloadNew", CCFormatCount((long long)news.count)) : L(others.count > 0 ? @"rules.noNew" : @"rules.allThere");
+        _download.enabled = !m.rulesLoading && news.count > 0;
+        [_downloadList setTitle:LF(@"rules.downloadList", CCFormatCount((long long)news.count), CCFormatBytes(newBytes)) text:m.rulesLoading ? nil : [CCSongRules listOf:news]];
+        _rest.title = LF(@"rules.downloadRest", CCFormatCount((long long)others.count));
+        _rest.enabled = !m.rulesLoading;
+        [_restList setTitle:LF(@"rules.downloadList", CCFormatCount((long long)others.count), CCFormatBytes(otherBytes)) text:m.rulesLoading ? nil : [CCSongRules listOf:others]];
+        [self refreshRowStates];
+        return;
+    }
     BOOL allThere = have > 0 && missingFiles.count == 0;
     _download.title = allThere ? L(@"rules.allThere") : LF(@"rules.download", CCFormatCount((long long)missingFiles.count));
     _download.enabled = !m.rulesLoading && missingFiles.count > 0;
     [_downloadList setTitle:LF(@"rules.downloadList", CCFormatCount((long long)missingFiles.count), CCFormatBytes(missingBytes)) text:m.rulesLoading ? nil : [CCSongRules listOf:missingFiles]];
+    [self refreshRowStates];
+}
+
+- (void)refreshRowStates {
     [_table enumerateAvailableRowViewsUsingBlock:^(NSTableRowView *rowView, NSInteger row) {
         CCLibraryCell *cell = [rowView viewAtColumn:0];
         if ([cell isKindOfClass:CCLibraryCell.class]) [cell updatePlayState];
@@ -2177,6 +2245,7 @@ typedef NS_ENUM(NSInteger, CCRuleRowKind) { CCRuleRowConfig, CCRuleRowGroup, CCR
 - (CGFloat)tableView:(NSTableView *)tableView heightOfRow:(NSInteger)row {
     switch (_rows[(NSUInteger)row].kind) {
         case CCRuleRowConfig: return MAX(_configHeight, 400);
+        case CCRuleRowTitle: return 44;
         case CCRuleRowGroup: return 76;
         case CCRuleRowVersion: return 50;
     }
@@ -2186,6 +2255,14 @@ typedef NS_ENUM(NSInteger, CCRuleRowKind) { CCRuleRowConfig, CCRuleRowGroup, CCR
 - (NSView *)tableView:(NSTableView *)tableView viewForTableColumn:(NSTableColumn *)column row:(NSInteger)row {
     CCRuleRow *r = _rows[(NSUInteger)row];
     if (r.kind == CCRuleRowConfig) return _configHost;
+    if (r.kind == CCRuleRowTitle) {
+        CCFlippedView *host = [CCFlippedView new];
+        CCLabel *title = [CCLabel text:r.title size:15 weight:NSFontWeightSemibold role:CCRoleText];
+        [host addSubview:title];
+        [title.leadingAnchor constraintEqualToAnchor:host.leadingAnchor constant:36].active = YES;
+        [title.bottomAnchor constraintEqualToAnchor:host.bottomAnchor constant:-8].active = YES;
+        return host;
+    }
     BOOL top = r.kind == CCRuleRowGroup;
     NSString *identifier = top ? @"top" : @"nested";
     CCLibraryCell *cell = [tableView makeViewWithIdentifier:identifier owner:self];

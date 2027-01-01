@@ -20,5 +20,10 @@
   "menu.window": "Окно",
   "menu.minimize": "Свернуть",
   "menu.zoom": "Изменить масштаб",
-  "menu.close": "Закрыть"
+  "menu.close": "Закрыть",
+  "rules.downloadNew": "Скачать новые: {0}",
+  "rules.downloadRest": "Другие версии: {0}",
+  "rules.noNew": "Новых песен нет",
+  "rules.newTitle": "Новые песни: {0}",
+  "rules.restTitle": "Остальное по правилам"
 }
